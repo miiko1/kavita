@@ -28,9 +28,9 @@ services:
 
     volumes:
       - kavita_config:/config
-      - SynologyNAS:/data #optional
+      - kavita_books:/ #optional
 
 volumes:
   kavita_config:
-  SynologyNAS:
+  kavita_books:
       external: true
