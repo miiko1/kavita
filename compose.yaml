@@ -33,3 +33,5 @@ services:
 volumes:
   kavita_config:
   kavita_data:
+  $nas:
+      external: true
