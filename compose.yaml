@@ -18,6 +18,7 @@ services:
       - PGUID=1000
       - PGID=1000
       - TZ=Australia/Perth
+      - ASPNETCORE_FORWARDEDHEADERS_ENABLED=1
 
     healthcheck:
       test: ["CMD", "/app/healthcheck"]
