@@ -28,7 +28,7 @@ services:
 
     volumes:
       - kavita_config:/config
-      - kavita_books:/ #optional
+      - kavita_books:/data #optional
 
 volumes:
   kavita_config:
