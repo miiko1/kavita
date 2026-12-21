@@ -21,7 +21,7 @@ services:
       - ASPNETCORE_FORWARDEDHEADERS_ENABLED=1
 
     healthcheck:
-      test: ["CMD", "/app/healthcheck"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5000/healthcheck || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
