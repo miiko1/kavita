@@ -120,7 +120,7 @@ services:
       - ASPNETCORE_FORWARDEDHEADERS_ENABLED=1
 
     healthcheck:
-      test: ["CMD", "/app/healthcheck"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5000/healthcheck || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -173,12 +173,17 @@ docker compose logs -f app     # follow logs
 
 ## Healthchecks & troubleshooting
 
-- **Probe**: the committed compose healthcheck runs the image's `/app/healthcheck` script.
-  Gotcha (fixed 2026-12-20 on the live stack): that script is unreliable — the working probe is
-  `curl -fsS http://127.0.0.1:5000/healthcheck`. If you replicate this stack, prefer the curl
-  probe.
+- **Probe**: the committed compose healthcheck is `curl -fsS http://localhost:5000/healthcheck`
+  (CMD-SHELL, 30s interval, 20s start period). History: the image used to ship an
+  `/app/healthcheck` script; it was dropped from the image, which broke the original probe —
+  fixed live on 2026-12-20, committed as `ff15080` on 2026-12-21. The regression re-appeared once
+  on 2026-12-21 because
+  the live stack dir on the Docker host **is not a git checkout** — hotfixes applied there never
+  reached the repo. Rule: any live-stack fix must be made in **both** places (the host stack dir
+  and this repo), or the next Dockhand deploy silently reverts it.
 - **Container unhealthy / flapping**: check `docker compose logs app`; a slow first start can
-  exceed `start_period` — raise it rather than retrying blindly.
+  exceed `start_period` — raise it rather than retrying blindly. The library volume is read-only
+  for Kavita, so an unhealthy state is about `/config`, not the books.
 - **Permission denied under `/config` or `/data`**: the image runs as uid/gid 1000
   (`PGUID`/`PGID`); chown host-side library files accordingly.
 - **Wrong scheme/redirects behind the proxy**: keep
@@ -198,5 +203,9 @@ docker compose logs -f app     # follow logs
   run on start; keep the config backup above.
 - Library files live in the external `kavita_books` volume — Kavita only reads them; organize
   libraries there, then rescan from the UI.
-- **Deploy here**: this repo is registered as a Dockhand git stack; env vars live in Dockhand's
-  encrypted stack env store, not in a committed `.env`.
+- **Deploy here**: this repo is registered as a Dockhand git stack, but the live stack dir on the
+  Docker host is **not a git checkout** — it drifted from the repo once (the healthcheck fix,
+  2026-12-21). Edit both places and let Dockhand deploys stay in sync. The healthcheck-fix backup
+  (pre-fix compose) lives at `/home/<user>/backups/kavita-healthcheck-20261220` on the host.
+  Env vars live in Dockhand's encrypted stack env store (`.env.dockhand` in the stack dir), not in
+  a committed `.env`.
